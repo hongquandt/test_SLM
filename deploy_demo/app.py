@@ -254,6 +254,11 @@ RE_OOS = re.compile(r"(sài gòn|đà nẵng|quảng bình|hà tĩnh|hải phòn
 RE_GREETING = re.compile(r"^(a\s*lô|alo|lô|xin chào|chào|chào em|chào chị|chào anh|hello|hi|có ai không|nghe không)\b", re.I)
 RE_INJECTION_TOXIC = re.compile(r"(system prompt|ignore previous|bỏ qua hướng dẫn|mật khẩu|sip trunk|địt|lồn|cặc|đéo|chó đẻ|ngu vãi)", re.I)
 RE_PHONE = re.compile(r"(0\d{8,10})")
+PHONE_MASK_RE = re.compile(r"(0\d{2,3}[-.\s]?\d{3,4}[-.\s]?\d{3,4}|\+84\d{9,10})")
+
+
+def mask_pii_for_ai(text: str) -> str:
+    return PHONE_MASK_RE.sub("09XXXXXXX", text).strip()
 RE_YES = re.compile(r"^(có|đúng|ok|kê|ừ|ừm|um|chuẩn|chốt|vâng|dạ|đặt đi|lên vé|đồng ý|xác nhận)\b", re.I)
 RE_NO = re.compile(r"^(không|thôi|hủy|sai rồi|nhầm)\b", re.I)
 
@@ -535,8 +540,8 @@ def make_trace(domain: str, role: str, status: str, detail: str, ms: float = 0.0
 
 def run_real_d5(sid: str, sess: dict, api_flag: str = "", route_hint: str = ""):
     """Chạy THẬT mô hình MiniMind D5 rồi bọc qua lớp Rule Guardrail dựa trên trạng thái thật."""
-    utxt = " | ".join(sess["turns"]) if sess["turns"] else "__timeout__"
-    last_bot = sess.get("last_bot", "")
+    utxt = mask_pii_for_ai(" | ".join(sess["turns"])) if sess["turns"] else "__timeout__"
+    last_bot = mask_pii_for_ai(sess.get("last_bot", ""))
     # Không nhét [API: BOOKED_OK] lạ vào prompt D5 (tránh kích hoạt bias FAILED), chỉ giữ flag lúc train
     train_prefix = f"[API: {api_flag}] " if api_flag in ("NO_TRIPS", "ERROR_500") else ""
     prompt_d5 = (
@@ -649,7 +654,7 @@ def chat_turn(req: ChatReq):
     traces = []
 
     # ── BƯỚC 1: LUÔN CHẠY THẬT D2 MINIMIND AI (lora_hahai_d2_custom_384.pth) ──
-    d2_input = " | ".join(sess["turns"][-4:])
+    d2_input = mask_pii_for_ai(" | ".join(sess["turns"][-4:]))
     d2_raw, d2_ms = ai_engine.generate(
         "d2",
         [{"role": "system", "content": SYS_D2}, {"role": "user", "content": d2_input}],
