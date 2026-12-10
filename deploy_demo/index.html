@@ -143,8 +143,13 @@
     <!-- TRÁI: HỘI THOẠI TỔNG ĐÀI -->
     <div class="card">
       <div class="card-hdr">
-        <span>Tổng đài Đặt vé Tự động (Voice / Chat)</span>
-        <span id="stagePill" class="stage-pill">Sẵn sàng</span>
+        <span>Tổng đài Đặt vé Tự động</span>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+          <button id="mHybrid" class="tab active" onclick="setNlgMode('hybrid')">Hybrid (Template)</button>
+          <button id="mHybridD6" class="tab" onclick="setNlgMode('hybrid_d6')">Hybrid + D6 trả lời</button>
+          <button id="mD6" class="tab" onclick="setNlgMode('d6_slm')">D6 thuần</button>
+          <span id="stagePill" class="stage-pill">Sẵn sàng</span>
+        </div>
       </div>
 
       <div id="chatBody" class="chat-body">
@@ -194,8 +199,17 @@
   <script>
     let sessionId = null;
     let currentTab = "monitor";
+    let nlgMode = "hybrid";
     let ttsEnabled = false;
     let lastTrace = [];
+
+    function setNlgMode(m) {
+      nlgMode = m;
+      document.getElementById("mHybrid").classList.toggle("active", m === "hybrid");
+      document.getElementById("mHybridD6").classList.toggle("active", m === "hybrid_d6");
+      document.getElementById("mD6").classList.toggle("active", m === "d6_slm");
+      newCall();
+    }
 
     function toggleTTS() {
       ttsEnabled = !ttsEnabled;
@@ -277,7 +291,7 @@
       const res = await fetch("/api/chat/turn", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: sessionId, user_text: text })
+        body: JSON.stringify({ session_id: sessionId, user_text: text, nlg_mode: nlgMode })
       });
       const d = await res.json();
       sessionId = d.session_id;
@@ -311,7 +325,9 @@
         body: JSON.stringify({ session_id: sessionId })
       });
       const d = await res.json();
-      if (d.domain_event) {
+      if (d.domain_events) {
+        lastTrace = [...d.domain_events, ...lastTrace.filter(x => !x.domain.startsWith("D5") && !x.domain.includes("bảo vệ D5"))];
+      } else if (d.domain_event) {
         lastTrace = [d.domain_event, ...lastTrace.filter(x => !x.domain.startsWith("D5"))];
       }
       document.getElementById("stagePill").textContent = "Đã cúp máy · D5 đã tổng kết";
@@ -352,10 +368,13 @@
           return;
         }
         const cards = lastTrace.map(ev => `
-          <div class="domain-card ${ev.status === 'WAITING' ? 'waiting' : ''}">
+          <div class="domain-card ${ev.status === 'WAITING' ? 'waiting' : ''}" style="${ev.is_ai ? 'border-left-color:#147d83' : 'border-left-color:#64748b'}">
             <div class="d-top">
               <span>${ev.domain}</span>
-              <span class="badge ${ev.status === 'DONE' ? 'b-ok' : 'b-fail'}" style="${ev.status === 'WAITING' ? 'background:#e2e8f0;color:#475569' : ''}">${ev.status === 'DONE' ? `${ev.ms} ms` : 'Đang chờ'}</span>
+              <span style="display:flex;gap:5px;align-items:center">
+                <span class="badge" style="${ev.is_ai ? 'background:#ccfbf1;color:#0f766e' : 'background:#f1f5f9;color:#475569'}">${ev.is_ai ? `AI THẬT · ${ev.device}` : 'CODE / API'}</span>
+                <span class="badge ${ev.status === 'DONE' ? 'b-ok' : 'b-fail'}" style="${ev.status === 'WAITING' ? 'background:#e2e8f0;color:#475569' : ''}">${ev.status === 'DONE' ? `${ev.ms} ms` : 'Đang chờ'}</span>
+              </span>
             </div>
             <div class="d-role">Vai trò: ${ev.role}</div>
             <pre>${ev.detail}</pre>
