@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhà xe Hà Hải Limousine — Trợ lý Tổng đài AI Demo</title>
+  <style>
+    :root {
+      --navy: #17324d;
+      --teal: #147d83;
+      --teal-dark: #0e5c61;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #dce6ec;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(135deg, var(--navy), #1e466b);
+      color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 3px solid var(--teal);
+    }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 3px 0 0; font-size: 12.5px; color: #cbd5e1; }
+    .hdr-right { display: flex; gap: 10px; align-items: center; }
+    .toggle-voice {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px;
+      font-size: 12.5px; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); color: #fff;
+    }
+    .toggle-voice.on { background: var(--teal); border-color: #2dd4bf; }
+    .btn {
+      padding: 7px 13px; border-radius: 7px; border: 1px solid var(--border);
+      background: #fff; color: var(--navy); font-weight: 600; font-size: 12.5px; cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn-primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn-primary:hover { background: var(--teal-dark); }
+    .layout {
+      max-width: 1400px; margin: 0 auto; padding: 16px;
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px;
+      height: calc(100vh - 68px);
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card-hdr {
+      padding: 12px 16px; background: #f8fafc; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-weight: 700; color: var(--navy);
+    }
+    .stage-pill {
+      font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+      background: #e0f2fe; color: #0369a1; font-weight: 700;
+    }
+    .chat-body { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 84%; padding: 10px 14px; border-radius: 12px; line-height: 1.48; font-size: 14px; }
+    .msg.user { align-self: flex-end; background: var(--navy); color: #fff; border-bottom-right-radius: 3px; }
+    .msg.bot { align-self: flex-start; background: #eef7f7; border: 1px solid #cce3e5; border-bottom-left-radius: 3px; }
+    .msg .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .msg.user .meta { color: #cbd5e1; }
+    .slot-bar {
+      padding: 8px 14px; background: #fafcfd; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px;
+    }
+    .slot-tag {
+      background: #e6f4f3; color: #0f5b5f; padding: 3px 8px; border-radius: 6px; font-weight: 600;
+    }
+    .quick-bar {
+      padding: 8px 14px; border-top: 1px solid var(--border); background: #fff;
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 999px;
+      border: 1px solid #cbd5e1; background: #f8fafc; cursor: pointer; color: var(--navy);
+    }
+    .chip:hover { border-color: var(--teal); color: var(--teal); background: #eef7f7; }
+    .input-bar {
+      display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); background: #fff;
+    }
+    .input-bar input {
+      flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      padding: 5px 11px; border-radius: 6px; border: 1px solid var(--border);
+      background: #fff; color: var(--muted); font-weight: 600; font-size: 12px; cursor: pointer;
+    }
+    .tab.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .right-body { flex: 1; overflow-y: auto; padding: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; color: var(--navy); position: sticky; top: 0; }
+    .badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-fail { background: #fee2e2; color: #991b1b; }
+    .ticket-card {
+      background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a;
+      border-radius: 8px; padding: 10px 12px; margin-top: 6px; font-size: 13px;
+    }
+    .domain-card {
+      border: 1px solid var(--border); border-left: 4px solid var(--teal);
+      border-radius: 8px; padding: 9px 11px; margin-bottom: 8px; background: #fcfefe;
+    }
+    .domain-card.waiting { border-left-color: #94a3b8; opacity: 0.85; }
+    .domain-card .d-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 12.5px; color: var(--navy);
+    }
+    .domain-card .d-role { font-size: 11.5px; color: var(--muted); margin: 3px 0 5px; }
+    .domain-card pre {
+      margin: 0; white-space: pre-wrap; word-break: break-word;
+      font-family: Consolas, monospace; font-size: 11.5px;
+      background: #f1f5f9; padding: 6px 8px; border-radius: 5px; color: #334155;
+    }
+    .role-legend {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .role-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11.8px;
+    }
+    .role-box b { color: var(--navy); display: block; margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Nhà xe Hà Hải Limousine — Trợ lý Tổng đài AI Demo</h1>
+      <p>Tuyến Thái Bình ↔ Hà Nội (Cầu Giấy · Rạp Xiếc · Hà Đông) &amp; Thái Bình ↔ Nam Định · Đúng quy trình nghiệp vụ 5 bước</p>
+    </div>
+    <div class="hdr-right">
+      <button id="ttsBtn" class="toggle-voice" onclick="toggleTTS()">🔊 Giọng đọc Bot: Tắt</button>
+      <a class="btn" href="/docs" target="_blank">API Docs</a>
+      <button class="btn" onclick="resetDemo()">Làm mới dữ liệu</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- TRÁI: HỘI THOẠI TỔNG ĐÀI -->
+    <div class="card">
+      <div class="card-hdr">
+        <span>Tổng đài Đặt vé Tự động (Voice / Chat)</span>
+        <span id="stagePill" class="stage-pill">Sẵn sàng</span>
+      </div>
+
+      <div id="chatBody" class="chat-body">
+        <div class="msg bot">
+          Dạ nhà xe <b>Hà Hải Limousine</b> xin nghe. Quý khách muốn đặt xe tuyến Thái Bình đi Hà Nội, Hà Nội về Thái Bình hay Thái Bình đi Nam Định ạ?
+        </div>
+      </div>
+
+      <div id="slotBar" class="slot-bar">
+        <span style="color:var(--muted)">Thông tin đã ghi nhận: chưa có</span>
+      </div>
+
+      <div class="quick-bar">
+        <button class="chip" onclick="sendQuick('Cho anh đặt vé thái bình đi hà nội sáng mai 8 giờ 30 2 người')">1. Đặt TB→HN (8h30 mai, 2 vé)</button>
+        <button class="chip" onclick="sendQuick('Đón ở ngã tư gia lễ, trả ở 105 khúc thừa dụ cầu giấy')">2. Báo đón + trả</button>
+        <button class="chip" onclick="sendQuick('Số điện thoại của anh là 0912345678')">3. Báo SĐT</button>
+        <button class="chip" onclick="sendQuick('Đúng rồi chốt vé đi em')">4. Xác nhận chốt vé</button>
+        <button class="chip" onclick="sendQuick('Cho đặt vé thái bình đi hà nội sáng mai 6 giờ 30 đi cầu giấy 1 người')">Test hết chỗ (6h30 mai)</button>
+        <button class="chip" onclick="sendQuick('Giá vé thái bình hà nội bao nhiêu tiền em')">Hỏi giá vé</button>
+        <button class="chip" onclick="sendQuick('Cho tôi gặp nhân viên trực tiếp đi')">Gặp tổng đài viên</button>
+      </div>
+
+      <div class="input-bar">
+        <button id="micBtn" class="btn" onclick="startMic()" title="Nói bằng Micro">🎤 Nói</button>
+        <input id="inp" placeholder="Nhập hoặc bấm Micro để nói..." onkeydown="if(event.key==='Enter') sendMsg()" />
+        <button class="btn btn-primary" onclick="sendMsg()">Gửi</button>
+        <button class="btn" style="background:#fee2e2;color:#991b1b;border-color:#fecaca" onclick="hangupD5()" title="Giả lập khách cúp máy để D5 tổng kết">📞 Cúp máy (D5)</button>
+        <button class="btn" onclick="newCall()">Mới</button>
+      </div>
+    </div>
+
+    <!-- PHẢI: DỮ LIỆU HỆ THỐNG ANVUI DEMO -->
+    <div class="card">
+      <div class="card-hdr">
+        <span>Giám sát AI &amp; Dữ liệu Hệ thống</span>
+        <div class="tabs">
+          <button id="tabMonitor" class="tab active" onclick="switchTab('monitor')">Theo dõi D2·D6·D5</button>
+          <button id="tabTickets" class="tab" onclick="switchTab('tickets')">Vé đã đặt</button>
+          <button id="tabTrips" class="tab" onclick="switchTab('trips')">Bảng chuyến</button>
+          <button id="tabLogs" class="tab" onclick="switchTab('logs')">Lịch sử D5</button>
+        </div>
+      </div>
+      <div id="rightBody" class="right-body"></div>
+    </div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let currentTab = "monitor";
+    let ttsEnabled = false;
+    let lastTrace = [];
+
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const b = document.getElementById("ttsBtn");
+      b.classList.toggle("on", ttsEnabled);
+      b.textContent = ttsEnabled ? "🔊 Giọng đọc Bot: Bật" : "🔊 Giọng đọc Bot: Tắt";
+    }
+
+    function speakVN(text) {
+      if (!ttsEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "vi-VN";
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    }
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("Trình duyệt chưa hỗ trợ nhận dạng giọng nói (hãy dùng Chrome/Edge)."); return; }
+      const rec = new SR();
+      rec.lang = "vi-VN";
+      rec.interimResults = false;
+      const btn = document.getElementById("micBtn");
+      btn.textContent = "🔴 Đang nghe...";
+      rec.onresult = (e) => {
+        document.getElementById("inp").value = e.results[0][0].transcript;
+        sendMsg();
+      };
+      rec.onend = () => { btn.textContent = "🎤 Nói"; };
+      rec.start();
+    }
+
+    function newCall() {
+      sessionId = null;
+      lastTrace = [];
+      document.getElementById("stagePill").textContent = "Cuộc gọi mới";
+      document.getElementById("slotBar").innerHTML = `<span style="color:var(--muted)">Thông tin đã ghi nhận: chưa có</span>`;
+      document.getElementById("chatBody").innerHTML = `<div class="msg bot">Dạ nhà xe <b>Hà Hải Limousine</b> xin nghe. Quý khách muốn đặt xe tuyến Thái Bình đi Hà Nội, Hà Nội về Thái Bình hay Thái Bình đi Nam Định ạ?</div>`;
+      refreshRight();
+    }
+
+    function addMsg(role, html, meta = "") {
+      const box = document.getElementById("chatBody");
+      const d = document.createElement("div");
+      d.className = `msg ${role}`;
+      d.innerHTML = `${html}${meta ? `<div class="meta">${meta}</div>` : ""}`;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderSlots(slots) {
+      const bar = document.getElementById("slotBar");
+      const entries = Object.entries(slots || {});
+      if (!entries.length) {
+        bar.innerHTML = `<span style="color:var(--muted)">Thông tin đã ghi nhận: chưa có</span>`;
+        return;
+      }
+      const names = {
+        province_up: "Đi từ", province_down: "Đến", hub_point: "Trục",
+        travel_date: "Ngày", travel_time: "Giờ", passenger_count: "Số vé",
+        pickup_address: "Đón", dropoff_address: "Trả", customer_phone: "SĐT"
+      };
+      bar.innerHTML = entries.map(([k, v]) => `<span class="slot-tag">${names[k] || k}: ${v}</span>`).join("");
+    }
+
+    function sendQuick(t) {
+      document.getElementById("inp").value = t;
+      sendMsg();
+    }
+
+    async function sendMsg() {
+      const inp = document.getElementById("inp");
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = "";
+      addMsg("user", text);
+
+      const res = await fetch("/api/chat/turn", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, user_text: text })
+      });
+      const d = await res.json();
+      sessionId = d.session_id;
+
+      const stageNames = {
+        COLLECTING: "Đang thu thập thông tin",
+        AWAITING_CONFIRM: "Chờ khách xác nhận vé",
+        BOOKED: "Đã xuất vé thành công",
+        HANDOFF: "Chuyển tổng đài viên",
+        CANCELLED: "Đã hủy vé",
+        LOOKUP: "Tra cứu vé"
+      };
+      document.getElementById("stagePill").textContent = stageNames[d.stage] || d.stage;
+      renderSlots(d.slots);
+
+      let extra = "";
+      if (d.ticket && d.stage === "BOOKED") {
+        extra = `<div class="ticket-card"><b>🎫 Vé điện tử ${d.ticket.ticket_code}</b><br>${d.ticket.route} · ${d.ticket.departure_time} ngày ${d.ticket.travel_date}<br>Số chỗ: ${d.ticket.passenger_count} · Tổng: ${d.ticket.total_price.toLocaleString("vi-VN")}đ</div>`;
+      }
+      lastTrace = d.domain_trace || [];
+      addMsg("bot", d.reply + extra, `Phản hồi trong ${d.ms} ms`);
+      speakVN(d.reply);
+      refreshRight();
+    }
+
+    async function hangupD5() {
+      if (!sessionId) { alert("Hãy nhắn ít nhất 1 câu trước khi cúp máy!"); return; }
+      const res = await fetch("/api/call/end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId })
+      });
+      const d = await res.json();
+      if (d.domain_event) {
+        lastTrace = [d.domain_event, ...lastTrace.filter(x => !x.domain.startsWith("D5"))];
+      }
+      document.getElementById("stagePill").textContent = "Đã cúp máy · D5 đã tổng kết";
+      switchTab("monitor");
+    }
+
+    function switchTab(t) {
+      currentTab = t;
+      document.getElementById("tabMonitor").classList.toggle("active", t === "monitor");
+      document.getElementById("tabTickets").classList.toggle("active", t === "tickets");
+      document.getElementById("tabTrips").classList.toggle("active", t === "trips");
+      document.getElementById("tabLogs").classList.toggle("active", t === "logs");
+      refreshRight();
+    }
+
+    async function cancelTk(code) {
+      await fetch(`/api/tickets/${code}/cancel`, { method: "POST" });
+      refreshRight();
+    }
+
+    async function resetDemo() {
+      await fetch("/api/db/reset", { method: "POST" });
+      newCall();
+      refreshRight();
+    }
+
+    async function refreshRight() {
+      const box = document.getElementById("rightBody");
+      if (currentTab === "monitor") {
+        const legend = `
+          <div class="role-legend">
+            <div class="role-box"><b>D2 · Phân luồng</b>Kiểm tra khách muốn đặt vé hay chuyển Tổng đài viên (Hủy/Đổi/Ngoài tuyến).</div>
+            <div class="role-box"><b>D6 · Sinh câu trả lời</b>Đọc trạng thái từ hệ thống &amp; trả lời khách bằng văn nói tự nhiên.</div>
+            <div class="role-box"><b>D5 · Tổng kết (CDR)</b>Chạy sau khi cúp máy/chốt vé để xuất JSON báo cáo &amp; cờ gọi lại.</div>
+          </div>`;
+        if (!lastTrace.length) {
+          box.innerHTML = legend + `<p style="color:var(--muted)">Hãy nhắn 1 câu hoặc bấm các nút mẫu bên trái để theo dõi D2 → Backend → D6 → D5 chạy trực tiếp.</p>`;
+          return;
+        }
+        const cards = lastTrace.map(ev => `
+          <div class="domain-card ${ev.status === 'WAITING' ? 'waiting' : ''}">
+            <div class="d-top">
+              <span>${ev.domain}</span>
+              <span class="badge ${ev.status === 'DONE' ? 'b-ok' : 'b-fail'}" style="${ev.status === 'WAITING' ? 'background:#e2e8f0;color:#475569' : ''}">${ev.status === 'DONE' ? `${ev.ms} ms` : 'Đang chờ'}</span>
+            </div>
+            <div class="d-role">Vai trò: ${ev.role}</div>
+            <pre>${ev.detail}</pre>
+          </div>`).join("");
+        box.innerHTML = legend + cards;
+      } else if (currentTab === "tickets") {
+        const d = await (await fetch("/api/tickets")).json();
+        if (!d.items.length) {
+          box.innerHTML = `<p style="color:var(--muted)">Chưa có vé nào được đặt. Hãy thử luồng đặt vé 4 bước ở khung bên trái.</p>`;
+          return;
+        }
+        box.innerHTML = `<table><thead><tr><th>Mã vé</th><th>Chuyến &amp; Lộ trình</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead><tbody>` +
+          d.items.map(t => `<tr>
+            <td><b>${t.ticket_code}</b><br><small>${t.customer_phone}</small></td>
+            <td>${t.route} (${t.hub_point})<br><small>${t.travel_date} · ${t.departure_time} · ${t.passenger_count} chỗ</small><br><small>${t.pickup_address} → ${t.dropoff_address}</small></td>
+            <td><b>${t.total_price.toLocaleString("vi-VN")}đ</b></td>
+            <td><span class="badge ${t.status === 'CONFIRMED' ? 'b-ok' : 'b-fail'}">${t.status === 'CONFIRMED' ? 'Đã xác nhận' : 'Đã hủy'}</span></td>
+            <td>${t.status === 'CONFIRMED' ? `<button class="btn" onclick="cancelTk('${t.ticket_code}')">Hủy</button>` : ''}</td>
+          </tr>`).join("") + `</tbody></table>`;
+      } else if (currentTab === "trips") {
+        const d = await (await fetch("/api/trips?min_seats=0")).json();
+        box.innerHTML = `<table><thead><tr><th>Tuyến</th><th>Ngày / Giờ</th><th>Trục</th><th>Giá vé</th><th>Ghế trống</th></tr></thead><tbody>` +
+          d.items.slice(0, 50).map(tr => `<tr>
+            <td>${tr.route}</td>
+            <td>${tr.travel_date} <b>${tr.departure_time}</b></td>
+            <td>${tr.hub_point}</td>
+            <td>${tr.price.toLocaleString("vi-VN")}đ</td>
+            <td><span class="badge ${tr.seats_available > 0 ? 'b-ok' : 'b-fail'}">${tr.seats_available}/${tr.seats_total}</span></td>
+          </tr>`).join("") + `</tbody></table>`;
+      } else {
+        const d = await (await fetch("/api/cdr")).json();
+        if (!d.items.length) {
+          box.innerHTML = `<p style="color:var(--muted)">Chưa có log cuộc gọi nào.</p>`;
+          return;
+        }
+        box.innerHTML = `<table><thead><tr><th>Mã phiên</th><th>Mã kết quả</th><th>Trạng thái</th><th>Tóm tắt</th></tr></thead><tbody>` +
+          d.items.map(c => `<tr>
+            <td><b>${c.session_id}</b></td>
+            <td>${c.action_code}<br><small>${c.primary_intent}</small></td>
+            <td><span class="badge ${c.final_status === 'Successful' ? 'b-ok' : 'b-fail'}">${c.final_status}</span></td>
+            <td><small>${c.summary}</small></td>
+          </tr>`).join("") + `</tbody></table>`;
+      }
+    }
+
+    refreshRight();
+  </script>
+</body>
+</html>
+
